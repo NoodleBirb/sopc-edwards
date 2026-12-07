@@ -106,4 +106,74 @@ Both children shall be present.
 
 ### Undetermined Element Types
 
-**R31 — Undetermined generated element type.** After type inference, Generate shall be rejected if its sequence element type remains undetermined by the available typing context. Existing restrictions on insufficient type information for destruction shall continue to apply.
+**R31 — Undetermined generated element type.** After type inference, Generate shall be rejected if its sequence element type remains undetermined by the available typing context, including for zero-length results. A callback defined generically shall be permitted when its return type is determined at its use site. Existing restrictions on insufficient type information for destruction shall continue to apply.
+
+### Phase Boundary
+
+**R32 — Deferred code generation and lowering.** Code generation and lowering for Generate and Map shall be deferred to a later phase.
+
+## Code Generation and Runtime
+
+### Generate Evaluation
+
+**R33 — Length evaluation.** Generate shall evaluate its length expression exactly once and retain the resulting length for construction.
+
+**R34 — Callback-expression evaluation.** When a callback is supplied and execution reaches its evaluation, Generate shall evaluate the callback expression exactly once and retain the resulting function value for construction. This evaluation shall occur after the negative-length check succeeds.
+
+**R35 — Evaluation order.** Generate shall evaluate the length expression first, then the supplied callback expression, before invoking the callback to construct elements.
+
+**R36 — Callback execution.** On normal completion, `generate(n, f)` shall invoke the evaluated callback exactly `n` times, supplying indices `0` through `n - 1` in increasing order.
+
+### Map Evaluation
+
+**R37 — Source evaluation.** Map shall evaluate its source expression exactly once and retain the resulting borrowed sequence reference for mapping.
+
+**R38 — Callback-expression evaluation.** Map shall evaluate its callback expression exactly once and retain the resulting function value for mapping.
+
+**R39 — Evaluation order.** Map shall evaluate the source expression first, then the callback expression, before invoking the callback to construct elements.
+
+**R40 — Callback execution.** On normal completion, Map shall invoke the evaluated callback once per source element, in increasing index order, passing each element's value to the callback.
+
+### Empty Results and Default Initialization
+
+**R41 — Empty results.** Generate shall accept a length of zero, and Map shall accept an empty source sequence, provided their type and ownership requirements are satisfied. Each shall produce an empty sequence without invoking a callback. Argument expressions shall still be evaluated according to R33–R39.
+
+**R42 — Default initialization.** `generate(n)` shall produce a sequence of `n` integer elements, each initialized to zero.
+
+### Runtime Errors
+
+**R43 — Negative lengths.** After evaluating the length expression, Generate shall check whether the resulting length is negative. A negative length shall cause a runtime error and termination with a nonzero exit status before the callback expression is evaluated.
+
+### Construction Safety
+
+**R44 — Complete construction.** Generate and Map shall make their result available to the enclosing expression or statement only after every element has been initialized.
+
+**R45 — Uninitialized elements.** During construction, uninitialized element slots shall not be read or destroyed as valid sequence elements.
+
+### Result Contents and Storage
+
+**R46 — Generated contents.** On normal completion, Generate shall produce a sequence of length `n`. When a callback is supplied, the element at index `i` shall contain the result of invoking that callback with `i`.
+
+**R47 — Mapped contents.** On normal completion, Map shall produce a sequence with the same length as its source. Each result element shall contain the callback result for the source element at the corresponding index.
+
+**R48 — Sequence storage and compatibility.** Each Generate and Map evaluation shall create fresh result storage using the existing sequence representation and storage rules. Results shall support existing sequence operations according to their types and ownership restrictions.
+
+**R49 — Map source preservation.** Map shall store transformed values in its separate result sequence without writing those results back into the source. The source's ownership shall remain with its existing owner.
+
+### Callback Failure
+
+**R50 — Callback failure.** Runtime errors during callback execution shall follow existing error-reporting and termination behavior. No subsequent callbacks or source operations shall execute. Cleanup of outstanding allocations before fatal termination shall not be required.
+
+### Compiler Integration
+
+**R51 — Compiler integration and compatibility.** Generated code shall follow existing function-call conventions and pass LLVM verification. Optimized and unoptimized execution shall satisfy the same runtime requirements. Existing sanitizer support and TOP/SOP behavior shall be preserved, and preexisting tests shall continue to pass.
+
+### Allocation Errors
+
+**R52 — Allocation-size overflow.** Before allocating sequence storage, Generate and Map shall check that the required storage size, including the length header and element storage, can be represented without arithmetic overflow. An overflowing size calculation shall cause a runtime error and termination with a nonzero exit status before allocation or access to that storage.
+
+**R53 — Allocation failure.** If allocation of result-sequence storage fails, Generate or Map shall report a runtime error and terminate with a nonzero exit status before attempting to access that storage.
+
+## Scope and Non-Goals
+
+Generate supports both Copy-class and Own-class elements. Map is a built-in operation over borrowed sequences of Copy-class elements and preserves the element type. Capturing lambdas and guaranteed cleanup of outstanding allocations during fatal termination are outside the scope of this extension.
