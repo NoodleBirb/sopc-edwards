@@ -13,6 +13,10 @@ std::string render(const ASTNode &node) {
 }
 
 std::string nodeLabel(ASTNode *node) {
+  if (dynamic_cast<ASTGenerateExpr *>(node))
+    return "Generate";
+  if (dynamic_cast<ASTMapExpr *>(node))
+    return "Map";
   if (dynamic_cast<ASTSequenceExpr *>(node))
     return "SequenceExpr";
   if (dynamic_cast<ASTSliceExpr *>(node))
@@ -99,6 +103,10 @@ std::string indexedRole(const std::string &role, std::size_t index) {
 }
 
 std::string childRole(ASTNode *parent, std::size_t index) {
+  if (dynamic_cast<ASTGenerateExpr *>(parent))
+    return index == 0 ? "len" : "func";
+  if (dynamic_cast<ASTMapExpr *>(parent))
+    return index == 0 ? "seq" : "func";
   if (dynamic_cast<ASTSequenceExpr *>(parent))
     return indexedRole("element", index);
   if (auto *slice = dynamic_cast<ASTSliceExpr *>(parent)) {

@@ -1,0 +1,5 @@
+// D5 T46
+type Box=Full(value);
+read(p){var r;r=0;case *p of {Full(x)->r=x;}return r;}
+main(){var s,e,total;s=generate(3,(i)=>Full(i));total=0;
+ for(e:&s){total=total+read(e);}if(total!=3)error 1;return 0;}

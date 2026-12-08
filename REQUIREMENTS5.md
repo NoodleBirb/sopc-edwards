@@ -252,3 +252,21 @@ Evaluation-count and evaluation-order tests shall use observable traces from arg
 | T47 — Integration regression | Generated modules pass LLVM verification and link correctly. Optimized and unoptimized cases behave consistently; existing TOP/SOP and D4 memory tests continue passing. | R51 |
 | T48 — Allocation-size overflow | A representable integer length passes semantic checking, but its overflowing storage-size calculation causes a runtime error and nonzero termination before allocation or invalid storage access. | R52 |
 | T49 — Allocation failure | A controlled failure of result-storage allocation causes a runtime error and nonzero termination before accessing the failed allocation. | R53 |
+
+## Implemented Test Artifacts
+
+The tables above define expected behavior. The following files implement the
+test-plan groups; completed execution results and reproduction commands are
+recorded in [IMPLEMENTATION_INFO_D5.md](IMPLEMENTATION_INFO_D5.md).
+
+| Area | Test-plan groups | Implementation |
+| --- | --- | --- |
+| Parsing and AST building | T1–T21 | [Frontend tests](test/unit/frontend/SOPD5FrontEndTest.cpp) |
+| Type checking and ownership | T22–T35 | [Semantic tests](test/unit/semantic/SOPD5SemanticTest.cpp) |
+| Code generation and runtime | T36–T49 | [Runtime manifest](test/system/sop-d5-cases.json), [fixtures](test/system/d5/), and [runner](test/system/sop_d5.py) |
+| Construction and sanitizer IR inspection | T41, T47 | [Codegen tests](test/unit/codegen/SOPD5CodegenTest.cpp) |
+| Integration and inherited behavior | T14, T19, T47 | Existing CTest and complete system suites, plus the D4 memory runner |
+
+`bin/run-sop-d5-tests.sh --check` verifies test-plan identifier coverage across
+the unit-test tags and runtime manifest. The normal system runner includes D5;
+`bin/run-sop-d5-memory-tests.sh` checks successful D5 executions with sanitizers.

@@ -1,0 +1,11 @@
+// D5 T46
+make(n){return generate(n,(i)=>alloc i);}
+read(p){return **p;}
+main(){var s,t,ints,e,total;s=make(4);t=s;total=0;
+ for(e:&t){total=total+read(e);}if(total!=6)error 1;
+ if(#generate(4,(i)=>[i])!=4)error 2;
+ if(generate(4)[2]!=0)error 3;
+ ints=generate(4);if(#map(&ints,(x)=>x+1)!=4)error 4;
+ if(map(&ints,(x)=>x+1)[2]!=1)error 5;
+ if(#map(&generate(2,(i)=>[i])[1],(x)=>x+1)!=1)error 6;
+ return 0;}

@@ -443,3 +443,19 @@ void PrettyPrinter::endVisit(ASTForStmt *element) {
     result += " by " + c[2];
   visitResults.push_back(result + ")\n" + c.back());
 }
+
+void PrettyPrinter::endVisit(ASTGenerateExpr *element) {
+  auto children = take(visitResults, element->getChildren().size());
+  std::string result = "generate(" + children[0];
+  if (children.size() == 2)
+    result += ", " + children[1];
+  visitResults.push_back(result + ")");
+}
+
+void PrettyPrinter::endVisit(ASTMapExpr *element) {
+  auto children = take(visitResults, element->getChildren().size());
+  std::string result = "map(" + children[0];
+  if (children.size() == 2)
+    result += ", " + children[1];
+  visitResults.push_back(result + ")");
+}

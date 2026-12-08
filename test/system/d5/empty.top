@@ -1,0 +1,5 @@
+// D5 T38, T46
+choose(){output 700;return forbidden;}
+forbidden(i){error 799;return i;}
+main(){var a,b,c,d;a=generate(0);b=generate(0,choose());c=generate(0,(i)=>[i]);d=map(&a,choose());
+ return #a+#b+#c+#d;}

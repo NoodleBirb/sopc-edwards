@@ -1,0 +1,3 @@
+// D5 T45
+build(i){output i;if(i==2){error 707;}return [i];}
+main(){var s;s=generate(5,build);output 999;return 0;}

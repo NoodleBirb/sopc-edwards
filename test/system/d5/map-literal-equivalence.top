@@ -1,0 +1,4 @@
+// D5 T43
+f(x){return x*x;}
+main(){var s,t,u,i;s=[2,4,6];t=map(&s,f);u=[f(s[0]),f(s[1]),f(s[2])];
+ if(#t!=#s)error 1;for(i:0..#s){if(t[i]!=u[i])error 2;}return 0;}

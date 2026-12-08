@@ -469,3 +469,34 @@ void TypeConstraintVisitor::constrainPattern(ASTPattern *pat,
     }
   }
 }
+
+void TypeConstraintVisitor::endVisit(ASTGenerateExpr *node) {
+  constraintHandler->handle(astToVar(node->getLength()),
+                            std::make_shared<TopInt>());
+  std::shared_ptr<TopType> element = std::make_shared<TopInt>();
+  if (auto *call = node->getAnalysisCall()) {
+    constraintHandler->handle(astToVar(call->getActuals()[0]),
+                              std::make_shared<TopInt>());
+    endVisit(call); // virtual: preserves ordinary polymorphic-call inference
+    element = astToVar(call);
+  }
+  constraintHandler->handle(astToVar(node),
+                            std::make_shared<TopSequence>(element));
+}
+void TypeConstraintVisitor::endVisit(ASTMapExpr *node) {
+  auto element = std::make_shared<TopAlpha>(node, "element");
+  constraintHandler->handle(
+      astToVar(node->getSequence()),
+      std::make_shared<TopBorrowRef>(std::make_shared<TopSequence>(element)));
+  auto *call = node->getAnalysisCall();
+  auto *index = static_cast<ASTIndexExpr *>(call->getActuals()[0]);
+  auto *deref = static_cast<ASTDeRefExpr *>(index->getSequence());
+  endVisit(deref);
+  constraintHandler->handle(astToVar(index->getIndex()),
+                            std::make_shared<TopInt>());
+  endVisit(index);
+  endVisit(call);
+  constraintHandler->handle(astToVar(call), element);
+  constraintHandler->handle(astToVar(node),
+                            std::make_shared<TopSequence>(element));
+}

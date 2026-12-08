@@ -1,0 +1,4 @@
+// D5 T42
+f(i){return i*i+2;}
+main(){var s,t,i;s=generate(3,f);t=[f(0),f(1),f(2)];if(#s!=#t)error 1;
+ for(i:0..#s){if(s[i]!=t[i])error 2;}return 0;}

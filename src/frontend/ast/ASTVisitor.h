@@ -25,6 +25,10 @@ public:
   // Source renderers need the original body; semantic visitors analyze the
   // shared function representation once at program scope instead.
   virtual bool visitMaterializedLambdaBody() const { return false; }
+  virtual bool visit(ASTGenerateExpr *element) { return true; }
+  virtual void endVisit(ASTGenerateExpr *element) {}
+  virtual bool visit(ASTMapExpr *element) { return true; }
+  virtual void endVisit(ASTMapExpr *element) {}
   virtual bool visit(ASTSequenceExpr *element) { return true; }
   virtual void endVisit(ASTSequenceExpr *element) {}
   virtual bool visit(ASTSliceExpr *element) { return true; }

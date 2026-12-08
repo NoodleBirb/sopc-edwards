@@ -21,6 +21,8 @@ public:
    * \return the CallGraphBuilder for the given program
    */
   static CallGraphBuilder build(ASTProgram *ast, CFAnalyzer cfa);
+  bool visit(ASTGenerateExpr *element) override;
+  bool visit(ASTMapExpr *element) override;
   bool visit(ASTFunction *element) override;
   bool visit(ASTFunAppExpr *element) override;
 

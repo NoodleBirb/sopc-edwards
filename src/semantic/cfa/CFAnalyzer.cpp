@@ -99,3 +99,21 @@ bool CFAnalyzer::visit(ASTAssignStmt *element) {
                           getCanonical(element->getLHS()));
   return true;
 }
+
+bool CFAnalyzer::visit(ASTGenerateExpr *node) {
+  if (auto *call = node->getAnalysisCall()) {
+    visit(call);
+    s.addSubseteqConstraint(call, node);
+  }
+  return true;
+}
+bool CFAnalyzer::visit(ASTMapExpr *node) {
+  auto *call = node->getAnalysisCall();
+  auto *source = node->getSequence();
+  if (auto *borrow = dynamic_cast<ASTBorrowExpr *>(source))
+    source = borrow->getVar();
+  s.addSubseteqConstraint(getCanonical(source), call->getActuals()[0]);
+  visit(call);
+  s.addSubseteqConstraint(call, node);
+  return true;
+}

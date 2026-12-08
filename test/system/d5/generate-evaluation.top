@@ -1,0 +1,7 @@
+// D5 T36, T41
+length(){output 100;return 3;}
+choose(){output 200;return element;}
+element(i){output i;return i+10;}
+main(){var s;s=generate(length(),choose());output 999;
+ if(#s!=3)error 1;if(s[0]!=10)error 2;if(s[1]!=11)error 3;if(s[2]!=12)error 4;
+ return 0;}

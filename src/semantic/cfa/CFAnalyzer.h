@@ -23,6 +23,8 @@ public:
    */
 
   static CFAnalyzer analyze(ASTProgram *p, SymbolTable *st);
+  bool visit(ASTGenerateExpr *element) override;
+  bool visit(ASTMapExpr *element) override;
   bool visit(ASTFunction *element) override;
   bool visit(ASTFunAppExpr *element) override;
   bool visit(ASTAssignStmt *element) override;

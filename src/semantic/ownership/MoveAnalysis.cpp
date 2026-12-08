@@ -15,9 +15,11 @@
 #include "ASTForStmt.h"
 #include "ASTFunAppExpr.h"
 #include "ASTFunction.h"
+#include "ASTGenerateExpr.h"
 #include "ASTIfStmt.h"
 #include "ASTIndexExpr.h"
 #include "ASTLambdaExpr.h"
+#include "ASTMapExpr.h"
 #include "ASTOutputStmt.h"
 #include "ASTProgram.h"
 #include "ASTReturnStmt.h"
@@ -481,6 +483,15 @@ void MoveAnalysis::evalExpr(ASTNode *node, StateMap &state) {
     return;
   }
 
+  if (auto *map = dynamic_cast<ASTMapExpr *>(node)) {
+    std::set<ASTDeclNode *> owners;
+    collectBorrowedOwners(map->getSequence(), owners);
+    heldBorrows.push_back({map, std::move(owners)});
+    evalExpr(map->getSequence(), state);
+    evalExpr(map->getFunction(), state);
+    heldBorrows.pop_back();
+    return;
+  }
   if (auto *call = dynamic_cast<ASTFunAppExpr *>(node)) {
     evalExpr(call->getFunction(), state);
 

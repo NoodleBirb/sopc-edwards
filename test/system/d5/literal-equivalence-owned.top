@@ -1,0 +1,5 @@
+// D5 T42, T46
+row(i){return generate(i+1,(j)=>j);}
+main(){var s,t,i,j;s=generate(3,row);t=[row(0),row(1),row(2)];if(#s!=#t)error 1;
+ for(i:0..#s){if(#s[i]!=#t[i])error 2;for(j:0..#s[i]){if(s[i][j]!=t[i][j])error 3;}}
+ return 0;}

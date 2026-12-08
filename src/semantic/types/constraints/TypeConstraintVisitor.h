@@ -56,6 +56,8 @@ public:
   void endVisit(ASTOutputStmt *element) override;
   void endVisit(ASTBorrowExpr *element) override;
   void endVisit(ASTWhileStmt *element) override;
+  void endVisit(ASTGenerateExpr *element) override;
+  void endVisit(ASTMapExpr *element) override;
   void endVisit(ASTSequenceExpr *element) override;
   void endVisit(ASTIndexExpr *element) override;
   void endVisit(ASTLengthExpr *element) override;

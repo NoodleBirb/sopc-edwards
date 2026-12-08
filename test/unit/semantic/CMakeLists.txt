@@ -4,7 +4,8 @@ add_subdirectory(cfa)
 add_executable(semantic_unit_tests)
 target_sources(
   semantic_unit_tests
-  PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/SOPFrontEndTest.cpp
+  PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/SOPD5SemanticTest.cpp
+          ${CMAKE_CURRENT_SOURCE_DIR}/SOPFrontEndTest.cpp
           ${CMAKE_CURRENT_SOURCE_DIR}/SOPD3Cases.cpp
           ${CMAKE_CURRENT_SOURCE_DIR}/SOPD3SemanticTest.cpp
           ${CMAKE_CURRENT_SOURCE_DIR}/SOPD3ViewsTest.cpp

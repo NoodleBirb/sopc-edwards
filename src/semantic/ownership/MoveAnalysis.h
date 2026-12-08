@@ -149,7 +149,7 @@ private:
   std::vector<MoveTraceEvent> trace;
   DestructionPlan plan;
   /// Borrowed owners of each call whose actuals are being evaluated.
-  std::vector<std::pair<ASTFunAppExpr *, std::set<ASTDeclNode *>>> heldBorrows;
+  std::vector<std::pair<ASTNode *, std::set<ASTDeclNode *>>> heldBorrows;
   /// Variables moved so far in the current statement (for the message).
   std::set<ASTDeclNode *> movedInStmt;
   static std::vector<MoveTraceEvent> lastTrace;

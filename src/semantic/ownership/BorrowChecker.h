@@ -110,6 +110,7 @@ private:
   static std::vector<BorrowTraceEvent> lastTrace;
   static std::vector<BorrowProvenanceEvent> lastProvenance;
 
+  bool visit(ASTMapExpr *element) override;
   bool visit(ASTFunAppExpr *element) override;
   bool visit(ASTForStmt *element) override;
   bool visit(ASTBinaryExpr *element) override;

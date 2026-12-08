@@ -2,6 +2,10 @@ topc
 =========
 A compiler from TOP to LLVM bitcode
 
+SOP supports runtime sequence construction with `generate` and Copy-element
+mapping with `map`. See [Generate and Map](docs/generate-and-map.md) for syntax,
+ownership behavior, the [D5 demo](demo5.top), and validation commands.
+
 
 ## Heritage
 

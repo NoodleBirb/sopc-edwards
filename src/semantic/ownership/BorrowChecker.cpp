@@ -13,10 +13,12 @@
 #include "ASTForStmt.h"
 #include "ASTFunAppExpr.h"
 #include "ASTFunction.h"
+#include "ASTGenerateExpr.h"
 #include "ASTIfStmt.h"
 #include "ASTIndexExpr.h"
 #include "ASTLambdaExpr.h"
 #include "ASTLengthExpr.h"
+#include "ASTMapExpr.h"
 #include "ASTOutputStmt.h"
 #include "ASTProgram.h"
 #include "ASTRange.h"
@@ -95,6 +97,17 @@ bool BorrowChecker::visit(ASTFunAppExpr *element) {
                      element->getColumn(), repr(borrow), calleeName(element),
                      index});
     }
+  }
+  return true;
+}
+
+bool BorrowChecker::visit(ASTMapExpr *map) {
+  if (auto *borrow = dynamic_cast<ASTBorrowExpr *>(map->getSequence())) {
+    approvedBorrows.insert(borrow);
+    addProvenance(provenance,
+                  {BorrowProvenanceEvent::Kind::Direct, borrow->getLine(),
+                   borrow->getColumn(), repr(borrow), 0, map->getLine(),
+                   map->getColumn(), repr(borrow), "map", 0});
   }
   return true;
 }
@@ -339,6 +352,16 @@ private:
       if (!approved) {
         rejectNotArgument(borrow); // LCOV_EXCL_LINE -- check() rejects it first
       }
+    } else if (auto *map = dynamic_cast<ASTMapExpr *>(expr)) {
+      auto *source = map->getSequence();
+      auto origin = borrowOrigin(source);
+      if (origin.derived && origin.hasConcreteOrigin)
+        addProvenance(provenance,
+                      {BorrowProvenanceEvent::Kind::Direct, origin.line,
+                       origin.column, origin.expr, origin.hop, map->getLine(),
+                       map->getColumn(), repr(source), "map", 0});
+      checkExpr(source, Ctx::Argument);
+      checkExpr(map->getFunction(), Ctx::Taken);
     } else if (auto *call = dynamic_cast<ASTFunAppExpr *>(expr)) {
       checkExpr(call->getFunction(), Ctx::Taken);
       recordProvenance(call);

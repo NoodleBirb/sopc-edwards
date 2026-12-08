@@ -34,7 +34,7 @@ std::vector<ASTFunction *> unmarked;
  * does not have cycles.  The DFS updates the unmarked vector
  * which records the functions whose dependences have been computed.
  */
-void topoVisit(CallGraph *cg, ASTFunction *f) {
+void topoVisit(CallGraph *cg, ASTFunction *f, SymbolTable *symbols) {
   // If f is marked, i.e., not in unmarked, then backtrack DFS
   if (std::find(unmarked.begin(), unmarked.end(), f) == unmarked.end()) {
     return;
@@ -48,9 +48,16 @@ void topoVisit(CallGraph *cg, ASTFunction *f) {
   std::function<void(ASTNode *)> lambdaDependencies = [&](ASTNode *node) {
     if (auto *lambda = dynamic_cast<ASTLambdaExpr *>(node)) {
       if (lambda->getFunction())
-        topoVisit(cg, lambda->getFunction());
+        topoVisit(cg, lambda->getFunction(), symbols);
       return;
     }
+    // A function value must have its scheme inferred before an enclosing
+    // callback is generalized, even when it is returned rather than called.
+    if (auto *variable = dynamic_cast<ASTVariableExpr *>(node))
+      if (auto *decl = symbols->getDeclaration(variable))
+        for (auto *target : cg->getVertices())
+          if (target->getDecl() == decl)
+            topoVisit(cg, target, symbols);
     for (const auto &child : node->getChildren())
       lambdaDependencies(child.get());
   };
@@ -58,7 +65,7 @@ void topoVisit(CallGraph *cg, ASTFunction *f) {
 
   // visit called functions
   for (auto c : cg->getCallees(f)) {
-    topoVisit(cg, c);
+    topoVisit(cg, c, symbols);
   }
 
   // add it to sorted
@@ -90,14 +97,15 @@ bool mayIndirectlyCall(CallGraph *cg, ASTFunction *f, ASTFunction *g) {
 
 // Topologically sort the set of functions based on the call graph.
 std::deque<ASTFunction *> topoSort(CallGraph *cg,
-                                   std::vector<ASTFunction *> funcs) {
+                                   std::vector<ASTFunction *> funcs,
+                                   SymbolTable *symbols) {
   /* Initialize globals for sort DFS */
   sorted = std::deque<ASTFunction *>();
   unmarked = funcs;
 
   while (!unmarked.empty()) {
     auto f = unmarked.back();
-    topoVisit(cg, f);
+    topoVisit(cg, f, symbols);
   }
   return sorted;
 }
@@ -117,7 +125,8 @@ std::vector<ASTFunction *> recursiveFuncs(CallGraph *cg) {
  * directly or indirectly, a recursive function.
  * Returns a topological ordering of functions in the filtered graph.
  */
-std::deque<ASTFunction *> topoSortNonRecursive(CallGraph *cg) {
+std::deque<ASTFunction *> topoSortNonRecursive(CallGraph *cg,
+                                               SymbolTable *symbols) {
   auto recFuncs = recursiveFuncs(cg);
 
   // Filter functions that directly or indirectly call a recursive function
@@ -140,7 +149,7 @@ std::deque<ASTFunction *> topoSortNonRecursive(CallGraph *cg) {
   }
 
   // Topologically sort the graph comprised of the non-recursive functions.
-  return topoSort(cg, nonRecursiveFuncs);
+  return topoSort(cg, nonRecursiveFuncs, symbols);
 }
 
 /*
@@ -162,7 +171,7 @@ std::shared_ptr<TypeInference> runPoly(ASTProgram *ast, SymbolTable *symbols,
   /* Generate and solve constraints for the non-recursive functions
    * in topological order for the call graph.
    */
-  auto nonRecursiveFuncs = topoSortNonRecursive(cg);
+  auto nonRecursiveFuncs = topoSortNonRecursive(cg, symbols);
 
   /* Auto-generalize: mark every non-recursive singleton-SCC function as
    * polymorphic so that call sites instantiate fresh type variables.
@@ -236,21 +245,37 @@ std::shared_ptr<TypeInference>
 TypeInference::run(ASTProgram *ast, CallGraph *cg, SymbolTable *symbols) {
   SEMANTIC_LOG(1, "type-inference") << "start";
   auto result = runPoly(ast, symbols, cg);
-  std::function<void(ASTNode *)> validate = [&](ASTNode *node) {
-    if (dynamic_cast<ASTLambdaExpr *>(node))
-      return;
-    if (auto *literal = dynamic_cast<ASTSequenceExpr *>(node)) {
-      auto type = result->getInferredType(static_cast<ASTExpr *>(literal));
-      if (!TypeVars::collect(type.get()).empty())
-        throw SemanticError(
-            "sequence literal element type is undetermined on line " +
-            std::to_string(literal->getLine()));
+  // A generic literal may depend on its function's parameters (e.g. [i]
+  // in the callback (i) => [i]). Those variables are instantiated by calls;
+  // existing effect summaries validate their storage/cleanup obligations.
+  // An unanchored empty literal, and an unresolved Generate result, still
+  // lack an element type and must be rejected.
+  for (auto *function : ast->getFunctions()) {
+    TopVarSet parameters;
+    for (auto *formal : function->getFormals()) {
+      auto variables = TypeVars::collect(result->getInferredType(formal).get());
+      parameters.insert(variables.begin(), variables.end());
     }
-    for (const auto &child : node->getChildren())
-      validate(child.get());
-  };
-  for (auto *function : ast->getFunctions())
+    std::function<void(ASTNode *)> validate = [&](ASTNode *node) {
+      if (dynamic_cast<ASTLambdaExpr *>(node))
+        return;
+      const bool generated = dynamic_cast<ASTGenerateExpr *>(node);
+      if (generated || dynamic_cast<ASTSequenceExpr *>(node)) {
+        auto *expression = static_cast<ASTExpr *>(node);
+        auto variables =
+            TypeVars::collect(result->getInferredType(expression).get());
+        for (const auto &variable : variables)
+          if (generated || !parameters.count(variable))
+            throw SemanticError(std::string(generated ? "generated sequence"
+                                                      : "sequence literal") +
+                                " element type is undetermined on line " +
+                                std::to_string(node->getLine()));
+      }
+      for (const auto &child : node->getChildren())
+        validate(child.get());
+    };
     validate(function);
+  }
   SEMANTIC_LOG(1, "type-inference")
       << "complete functions=" << symbols->getFunctions().size();
   return result;

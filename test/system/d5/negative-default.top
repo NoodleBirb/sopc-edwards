@@ -1,0 +1,2 @@
+// D5 T40
+main(n){var s;s=generate(n);output 999;return 0;}

@@ -1,0 +1,2 @@
+// D5 T49
+main(){var s;s=generate(3);output 999;return 0;}

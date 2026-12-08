@@ -1,0 +1,6 @@
+// D5 T44
+set(p,v){*p=v;return 0;}
+main(){var a,b,c,z;a=generate(3,(i)=>i+1);b=generate(3,(i)=>i+1);c=map(&a,(x)=>x);
+ z=set(&a[0],99);if(b[0]!=1)error 1;if(c[0]!=1)error 2;
+ z=set(&c[1],88);if(a[1]!=2)error 3;if(b[1]!=2)error 4;
+ if(#a!=3)error 5;if(#b!=3)error 6;if(#c!=3)error 7;return 0;}

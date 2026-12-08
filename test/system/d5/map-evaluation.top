@@ -1,0 +1,7 @@
+// D5 T37, T41
+select(){output 100;return 0;}
+choose(){output 200;return square;}
+square(x){output x;return x*x;}
+main(){var rows,t;rows=[[1,2,3]];t=map(&rows[select()],choose());output 999;
+ if(#t!=3)error 1;if(t[0]!=1)error 2;if(t[1]!=4)error 3;if(t[2]!=9)error 4;
+ if(rows[0][1]!=2)error 5;return 0;}

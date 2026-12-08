@@ -871,6 +871,8 @@ def main() -> int:
     parser.add_argument("--soundness", action="store_true",
                         help="run only the ownership soundness grid "
                              "(test/system/soundness; not part of the default run)")
+    parser.add_argument("--exclude-sop-d5", action="store_true",
+                        help="omit D5 Generate/Map runtime fixtures")
     parser.add_argument("--exclude-sop-d4", action="store_true",
                         help="run the pre-D4 regression suite without new SOP fixtures")
     args = parser.parse_args()
@@ -913,6 +915,18 @@ def main() -> int:
             with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
                 futures = [pool.submit(run_case, case, mode, settings, scratch_root)
                            for case in program_cases("runtime")
+                           for mode in ("optimized", "unoptimized")]
+                for future in concurrent.futures.as_completed(futures):
+                    for result in future.result():
+                        _record(result, all_results, args.verbose)
+
+        if not args.exclude_sop_d5:
+            from sop_d5 import program_cases as d5_cases, run_case as run_d5_case
+            from sop_d4 import Settings
+            settings = Settings(TOPC.resolve(), TOPCLANG, RTLIB / "top_rtlib.bc")
+            with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
+                futures = [pool.submit(run_d5_case, case, mode, settings, scratch_root)
+                           for case in d5_cases()
                            for mode in ("optimized", "unoptimized")]
                 for future in concurrent.futures.as_completed(futures):
                     for result in future.result():

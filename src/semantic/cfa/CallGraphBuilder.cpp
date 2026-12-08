@@ -50,3 +50,13 @@ std::map<std::string, ASTFunction *> CallGraphBuilder::getFunMap() {
 
   return fromFunNameToASTFun;
 }
+
+bool CallGraphBuilder::visit(ASTGenerateExpr *node) {
+  if (auto *call = node->getAnalysisCall())
+    visit(call);
+  return true;
+}
+bool CallGraphBuilder::visit(ASTMapExpr *node) {
+  visit(node->getAnalysisCall());
+  return true;
+}

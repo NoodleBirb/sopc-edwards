@@ -42,8 +42,15 @@ void _top_division_error(int64_t line, int64_t overflow) {
 
 /* D4 failures are checked before any invalid access or range advancement. */
 void _top_sop_error(int64_t category, int64_t line) {
-  printf("[error] Error: %s on line %" PRId64 "\n",
-         category == 1 ? "OutOfBounds" : "ZeroStep", line);
+  const char *name = "UnknownSOPError";
+  switch (category) {
+  case 1: name = "OutOfBounds"; break;
+  case 2: name = "ZeroStep"; break;
+  case 3: name = "NegativeLength"; break;
+  case 4: name = "AllocationOverflow"; break;
+  case 5: name = "AllocationFailure"; break;
+  }
+  printf("[error] Error: %s on line %" PRId64 "\n", name, line);
   exit(-1);
 }
 

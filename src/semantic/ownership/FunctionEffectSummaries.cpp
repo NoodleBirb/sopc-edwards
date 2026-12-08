@@ -115,6 +115,13 @@ struct CallCollector : public ASTVisitor {
     current = element->getDecl();
     return true;
   }
+  void endVisit(ASTGenerateExpr *node) override {
+    if (auto *call = node->getAnalysisCall())
+      calls.push_back({call, current});
+  }
+  void endVisit(ASTMapExpr *node) override {
+    calls.push_back({node->getAnalysisCall(), current});
+  }
   void endVisit(ASTFunAppExpr *element) override {
     calls.push_back({element, current});
   }
@@ -236,7 +243,9 @@ OriginFact originForExpr(ASTExpr *expr, const OriginState &state,
   }
   if (dynamic_cast<ASTAllocExpr *>(expr) != nullptr ||
       dynamic_cast<ASTSequenceExpr *>(expr) ||
-      dynamic_cast<ASTSliceExpr *>(expr)) {
+      dynamic_cast<ASTSliceExpr *>(expr) ||
+      dynamic_cast<ASTGenerateExpr *>(expr) ||
+      dynamic_cast<ASTMapExpr *>(expr)) {
     return freshOwnOrigin();
   }
 
@@ -1217,6 +1226,19 @@ void FunctionEffectSummaries::collectTypedRequirements() {
       if (auto *index = dynamic_cast<ASTIndexExpr *>(node))
         if (valueContext(parent, index))
           require(Kind::CopyIndex, index);
+      if (auto *map = dynamic_cast<ASTMapExpr *>(node)) {
+        auto type = std::dynamic_pointer_cast<TopSequence>(
+            typeOf(map, function->getDecl()));
+        summary.requirements.push_back(
+            {Kind::CopyMap, type->getElementType(), map->getLine()});
+      }
+      if (auto *generate = dynamic_cast<ASTGenerateExpr *>(node)) {
+        auto type = std::dynamic_pointer_cast<TopSequence>(
+            typeOf(generate, function->getDecl()));
+        summary.requirements.push_back({Kind::NoBorrowStorage,
+                                        type->getElementType(),
+                                        generate->getLine()});
+      }
       if (auto *slice = dynamic_cast<ASTSliceExpr *>(node)) {
         auto type = std::dynamic_pointer_cast<TopSequence>(
             typeOf(slice, function->getDecl()));
@@ -1307,6 +1329,10 @@ void FunctionEffectSummaries::validateRequirements() {
             if (own)
               problem = "cannot take an owned element out of a sequence";
             break;
+          case Kind::CopyMap:
+            if (own)
+              problem = "map requires Copy elements; cannot map owned elements";
+            break;
           case Kind::CopySlice:
             if (own)
               problem = "slice cannot copy owned elements";
@@ -1382,7 +1408,7 @@ void FunctionEffectSummaries::validateRequirements() {
         std::function<void(ASTNode *)> walk = [&](ASTNode *node) {
           if (dynamic_cast<ASTLambdaExpr *>(node))
             return;
-          if (auto *call = dynamic_cast<ASTFunAppExpr *>(node)) {
+          if (auto *call = analysisCall(node)) {
             for (auto *target : targets(call)) {
               Bindings nested;
               const auto formals = target->getFormals();

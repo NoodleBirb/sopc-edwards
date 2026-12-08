@@ -44,7 +44,9 @@ nameDeclaration : IDENTIFIER ;
 // issues elsewhere in the compiler, e.g.,  introducing an assignable expr
 // weeding pass. 
 //
-expr : lambda                           #lambdaExpr
+expr : KGENERATE '(' expr (',' expr)? ')' #generateExpr
+     | KMAP '(' expr ',' expr ')'        #mapExpr
+     | lambda                           #lambdaExpr
      | expr '(' (expr (',' expr)*)? ')' 	#funAppExpr
      | expr '[' expr ']'                 #indexExpr
      | expr '[' lower=expr? ':' upper=expr? ']' #sliceExpr
@@ -135,6 +137,8 @@ NE  : '!=' ;
 NUMBER : [0-9]+ ;
 
 // TOP keywords
+KGENERATE : 'generate' ;
+KMAP : 'map' ;
 KALLOC  : 'alloc' ;
 KINPUT  : 'input' ;
 KWHILE  : 'while' ;

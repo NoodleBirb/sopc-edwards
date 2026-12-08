@@ -1,0 +1,4 @@
+// D5 T46
+inc(x){return x+1;}
+main(){var s,t;s=generate(3,(i)=>inc);t=map(&s,(f)=>f);
+ if(t[1](41)!=42)error 1;if(s[0](4)!=5)error 2;return 0;}

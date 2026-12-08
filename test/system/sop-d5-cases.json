@@ -1,0 +1,258 @@
+{
+  "cases": [
+    {
+      "id": "generate-evaluation",
+      "tests": [
+        "T36",
+        "T41"
+      ],
+      "source": "d5/generate-evaluation.top",
+      "kind": "success",
+      "outputs": [
+        100,
+        200,
+        0,
+        1,
+        2,
+        999,
+        0
+      ]
+    },
+    {
+      "id": "map-evaluation",
+      "tests": [
+        "T37",
+        "T41"
+      ],
+      "source": "d5/map-evaluation.top",
+      "kind": "success",
+      "outputs": [
+        100,
+        200,
+        1,
+        2,
+        3,
+        999,
+        0
+      ]
+    },
+    {
+      "id": "empty",
+      "tests": [
+        "T38",
+        "T46"
+      ],
+      "source": "d5/empty.top",
+      "kind": "success",
+      "outputs": [
+        700,
+        700,
+        0
+      ]
+    },
+    {
+      "id": "default-zeros",
+      "tests": [
+        "T39",
+        "T46"
+      ],
+      "source": "d5/default-zeros.top",
+      "kind": "success",
+      "runs": [
+        [
+          "0"
+        ],
+        [
+          "1"
+        ],
+        [
+          "5"
+        ],
+        [
+          "41"
+        ]
+      ]
+    },
+    {
+      "id": "negative-before-function",
+      "tests": [
+        "T40"
+      ],
+      "source": "d5/negative-before-function.top",
+      "kind": "runtime",
+      "category": "NegativeLength",
+      "before": [
+        101
+      ]
+    },
+    {
+      "id": "negative-default",
+      "tests": [
+        "T40"
+      ],
+      "source": "d5/negative-default.top",
+      "kind": "runtime",
+      "runs": [
+        [
+          "-1"
+        ],
+        [
+          "-9223372036854775808"
+        ]
+      ],
+      "category": "NegativeLength",
+      "before": []
+    },
+    {
+      "id": "literal-equivalence-copy",
+      "tests": [
+        "T42"
+      ],
+      "source": "d5/literal-equivalence-copy.top",
+      "kind": "success"
+    },
+    {
+      "id": "literal-equivalence-owned",
+      "tests": [
+        "T42",
+        "T46"
+      ],
+      "source": "d5/literal-equivalence-owned.top",
+      "kind": "success"
+    },
+    {
+      "id": "map-literal-equivalence",
+      "tests": [
+        "T43"
+      ],
+      "source": "d5/map-literal-equivalence.top",
+      "kind": "success"
+    },
+    {
+      "id": "storage-independence",
+      "tests": [
+        "T44"
+      ],
+      "source": "d5/storage-independence.top",
+      "kind": "success"
+    },
+    {
+      "id": "generate-callback-failure",
+      "tests": [
+        "T45"
+      ],
+      "source": "d5/generate-callback-failure.top",
+      "kind": "runtime",
+      "category": "Execution error",
+      "before": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "id": "map-callback-failure",
+      "tests": [
+        "T45"
+      ],
+      "source": "d5/map-callback-failure.top",
+      "kind": "runtime",
+      "category": "Execution error",
+      "before": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "owned-transfers-and-temporaries",
+      "tests": [
+        "T46"
+      ],
+      "source": "d5/owned-transfers-and-temporaries.top",
+      "kind": "success"
+    },
+    {
+      "id": "function-elements",
+      "tests": [
+        "T46"
+      ],
+      "source": "d5/function-elements.top",
+      "kind": "success"
+    },
+    {
+      "id": "sum-elements",
+      "tests": [
+        "T46"
+      ],
+      "source": "d5/sum-elements.top",
+      "kind": "success"
+    },
+    {
+      "id": "generic-map",
+      "tests": [
+        "T46"
+      ],
+      "source": "d5/generic-map.top",
+      "kind": "success"
+    },
+    {
+      "id": "overflow-default",
+      "tests": [
+        "T48"
+      ],
+      "source": "d5/overflow-default.top",
+      "kind": "runtime",
+      "runs": [
+        [
+          "2305843009213693952"
+        ],
+        [
+          "9223372036854775807"
+        ]
+      ],
+      "category": "AllocationOverflow",
+      "before": []
+    },
+    {
+      "id": "overflow-callback",
+      "tests": [
+        "T48"
+      ],
+      "source": "d5/overflow-callback.top",
+      "kind": "runtime",
+      "runs": [
+        [
+          "2305843009213693952"
+        ],
+        [
+          "9223372036854775807"
+        ]
+      ],
+      "category": "AllocationOverflow",
+      "before": []
+    },
+    {
+      "id": "allocation-failure-generate",
+      "tests": [
+        "T49"
+      ],
+      "source": "d5/allocation-failure-generate.top",
+      "kind": "runtime",
+      "category": "AllocationFailure",
+      "before": [],
+      "fail_allocation": 1
+    },
+    {
+      "id": "allocation-failure-map",
+      "tests": [
+        "T49"
+      ],
+      "source": "d5/allocation-failure-map.top",
+      "kind": "runtime",
+      "category": "AllocationFailure",
+      "before": [],
+      "fail_allocation": 2
+    }
+  ]
+}

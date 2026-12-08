@@ -1,0 +1,2 @@
+// D5 T49
+main(){var s,t;s=[1,2];t=map(&s,(x)=>x+1);output 999;return 0;}

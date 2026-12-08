@@ -1,5 +1,12 @@
 # System Tests
 
+For D5 Generate/Map cases, run `bin/run-sop-d5-tests.sh` and
+`bin/run-sop-d5-memory-tests.sh` with `TOPCLANG` set to the matching clang.
+The ordinary `run.py` suite includes D5 runtime cases; `--exclude-sop-d5`
+omits them when isolating earlier regressions. The manifest is
+`sop-d5-cases.json`; its test IDs trace to `REQUIREMENTS5.md`. See
+[the language guide](../../docs/generate-and-map.md) for the demo and commands.
+
 System tests compile TOP programs with `topc`, link them against the runtime
 library, execute them, and compare output or exit codes against golden
 reference files.

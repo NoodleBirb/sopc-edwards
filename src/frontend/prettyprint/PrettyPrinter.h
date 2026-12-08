@@ -27,6 +27,8 @@ public:
       : os(os), indentChar(indentChar), indentSize(indentSize) {}
 
   static std::string expression(ASTNode *node);
+  void endVisit(ASTGenerateExpr *element) override;
+  void endVisit(ASTMapExpr *element) override;
   void endVisit(ASTSequenceExpr *element) override;
   void endVisit(ASTSliceExpr *element) override;
   void endVisit(ASTIndexExpr *element) override;

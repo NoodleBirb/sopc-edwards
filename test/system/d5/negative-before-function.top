@@ -1,0 +1,5 @@
+// D5 T40
+length(){output 101;return 0-1;}
+choose(){output 202;return element;}
+element(i){output i;return i;}
+main(){var s;s=generate(length(),choose());output 999;return 0;}

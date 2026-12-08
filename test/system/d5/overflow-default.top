@@ -1,0 +1,2 @@
+// D5 T48
+f(i){output 999;return i;} main(n){var s;s=generate(n);output 888;return 0;}

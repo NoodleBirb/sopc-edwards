@@ -42,9 +42,11 @@
 #include "ASTWildcardPattern.h"
 
 #include "ASTForStmt.h"
+#include "ASTGenerateExpr.h"
 #include "ASTIndexExpr.h"
 #include "ASTLambdaExpr.h"
 #include "ASTLengthExpr.h"
+#include "ASTMapExpr.h"
 #include "ASTRange.h"
 #include "ASTSequenceExpr.h"
 #include "ASTSliceExpr.h"

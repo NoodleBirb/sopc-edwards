@@ -1,6 +1,7 @@
 add_executable(codegen_unit_tests)
 target_sources(codegen_unit_tests
-               PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/CodegenFunctionsTest.cpp
+               PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/SOPD5CodegenTest.cpp
+                       ${CMAKE_CURRENT_SOURCE_DIR}/CodegenFunctionsTest.cpp
                        ${CMAKE_CURRENT_SOURCE_DIR}/CodegenStateIsolationTest.cpp
                        ${CMAKE_CURRENT_SOURCE_DIR}/SOPD4CodegenTest.cpp)
 target_include_directories(

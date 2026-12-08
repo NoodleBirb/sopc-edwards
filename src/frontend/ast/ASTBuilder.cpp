@@ -703,3 +703,33 @@ Any ASTBuilder::visitForStmt(TOPParser::ForStmtContext *ctx) {
   locate(visitedStmt.get(), ctx);
   return "";
 }
+
+Any ASTBuilder::visitGenerateExpr(TOPParser::GenerateExprContext *ctx) {
+  visit(ctx->expr(0));
+  auto length = visitedExpr;
+  std::shared_ptr<ASTExpr> function;
+  if (ctx->expr().size() == 2) {
+    visit(ctx->expr(1));
+    function = visitedExpr;
+  }
+  visitedExpr = std::make_shared<ASTGenerateExpr>(length, function);
+  visitedExpr->setLocation(ctx->getStart()->getLine(),
+                           ctx->getStart()->getCharPositionInLine());
+  if (auto *call =
+          static_cast<ASTGenerateExpr *>(visitedExpr.get())->getAnalysisCall())
+    call->setLocation(visitedExpr->getLine(), visitedExpr->getColumn());
+  return "";
+}
+Any ASTBuilder::visitMapExpr(TOPParser::MapExprContext *ctx) {
+  visit(ctx->expr(0));
+  auto sequence = visitedExpr;
+  visit(ctx->expr(1));
+  auto function = visitedExpr;
+  visitedExpr = std::make_shared<ASTMapExpr>(sequence, function);
+  visitedExpr->setLocation(ctx->getStart()->getLine(),
+                           ctx->getStart()->getCharPositionInLine());
+  static_cast<ASTMapExpr *>(visitedExpr.get())
+      ->getAnalysisCall()
+      ->setLocation(visitedExpr->getLine(), visitedExpr->getColumn());
+  return "";
+}

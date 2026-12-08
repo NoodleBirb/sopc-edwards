@@ -277,6 +277,14 @@ llvm::Value *CodeGenVisitor::dispatch(ASTNode *node) {
 
     llvm::Value *result = nullptr;
 
+    bool visit(ASTGenerateExpr *n) override {
+      result = codegen_.generate(n);
+      return false;
+    }
+    bool visit(ASTMapExpr *n) override {
+      result = codegen_.generate(n);
+      return false;
+    }
     bool visit(ASTSequenceExpr *n) override {
       result = codegen_.generate(n);
       return false;

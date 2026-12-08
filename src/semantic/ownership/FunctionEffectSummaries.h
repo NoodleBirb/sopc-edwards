@@ -75,6 +75,7 @@ public:
       enum class Kind {
         CopyIndex,
         CopySlice,
+        CopyMap,
         BorrowTake,
         Overwrite,
         NoBorrowStorage,

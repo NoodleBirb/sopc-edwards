@@ -7,6 +7,8 @@
 #include <string>
 
 // Forward-declare all AST node types to avoid pulling in AST headers.
+class ASTGenerateExpr;
+class ASTMapExpr;
 class ASTSequenceExpr;
 class ASTLengthExpr;
 class ASTIndexExpr;
@@ -75,6 +77,8 @@ public:
   // -------------------------------------------------------------------------
   // Per-node generate() overloads — one per concrete AST node type.
   // -------------------------------------------------------------------------
+  llvm::Value *generate(ASTGenerateExpr *node);
+  llvm::Value *generate(ASTMapExpr *node);
   llvm::Value *generate(ASTSequenceExpr *node);
   llvm::Value *generate(ASTLengthExpr *node);
   llvm::Value *generate(ASTIndexExpr *node);
@@ -134,7 +138,11 @@ private:
   std::map<ASTExpr *, llvm::Value *> temporarySequences_;
   void emitTemporaryCleanup(ASTNode *point, llvm::Value *result);
   void emitGuard(llvm::Value *valid, int category, int line);
-  llvm::Value *allocateSequence(llvm::Value *length);
+  llvm::Value *allocateSequence(llvm::Value *length, int line = 0);
+  llvm::Value *callbackValue(ASTFunAppExpr *call);
+  llvm::Value *invokeCallback(llvm::Value *function, llvm::Value *argument);
+  llvm::Value *constructSequence(llvm::Value *length, llvm::Value *callback,
+                                 llvm::Value *source, int line);
   llvm::Function *getOrCreateSequenceDestroyFn(TopType *type,
                                               CodeGenContext &ctx);
 

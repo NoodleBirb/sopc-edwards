@@ -134,3 +134,56 @@ std::ostream &ASTForStmt::print(std::ostream &out) const {
     out << " by " << *getStep();
   return out << ") " << *getBody();
 }
+
+void ASTGenerateExpr::prepareAnalysisCall() {
+  AnalysisCall.reset();
+  if (Function)
+    AnalysisCall = std::make_shared<ASTFunAppExpr>(
+        Function, std::vector<std::shared_ptr<ASTExpr>>{
+                      std::make_shared<ASTNumberExpr>(0)});
+}
+void ASTMapExpr::prepareAnalysisCall() {
+  auto element =
+      std::make_shared<ASTIndexExpr>(std::make_shared<ASTDeRefExpr>(First),
+                                     std::make_shared<ASTNumberExpr>(0));
+  AnalysisCall = std::make_shared<ASTFunAppExpr>(
+      Function, std::vector<std::shared_ptr<ASTExpr>>{element});
+}
+
+std::vector<std::shared_ptr<ASTNode>> ASTGenerateExpr::getChildren() {
+  std::vector<std::shared_ptr<ASTNode>> children{First};
+  if (Function)
+    children.push_back(Function);
+  return children;
+}
+void ASTGenerateExpr::accept(ASTVisitor *visitor) {
+  if (visitor->visit(this))
+    for (auto &child : getChildren())
+      child->accept(visitor);
+  visitor->endVisit(this);
+}
+std::ostream &ASTGenerateExpr::print(std::ostream &out) const {
+  out << "generate(" << *First;
+  if (Function)
+    out << ", " << *Function;
+  return out << ")";
+}
+
+std::vector<std::shared_ptr<ASTNode>> ASTMapExpr::getChildren() {
+  std::vector<std::shared_ptr<ASTNode>> children{First};
+  if (Function)
+    children.push_back(Function);
+  return children;
+}
+void ASTMapExpr::accept(ASTVisitor *visitor) {
+  if (visitor->visit(this))
+    for (auto &child : getChildren())
+      child->accept(visitor);
+  visitor->endVisit(this);
+}
+std::ostream &ASTMapExpr::print(std::ostream &out) const {
+  out << "map(" << *First;
+  if (Function)
+    out << ", " << *Function;
+  return out << ")";
+}

@@ -1,10 +1,14 @@
 #include "ASTForStmt.h"
+#include "ASTFunAppExpr.h"
+#include "ASTGenerateExpr.h"
 #include "ASTIndexExpr.h"
 #include "ASTLambdaExpr.h"
 #include "ASTLengthExpr.h"
+#include "ASTMapExpr.h"
 #include "ASTRange.h"
 #include "ASTSequenceExpr.h"
 #include "ASTSliceExpr.h"
+#include "ASTVariableExpr.h"
 #include "CodeGenVisitor.h"
 #include "InternalError.h"
 #include "OwnershipClassifier.h"
@@ -15,6 +19,8 @@
 #include "TopSequence.h"
 #include "TopVar.h"
 #include "llvm/IR/Intrinsics.h"
+#include <cstdint>
+#include <limits>
 
 // D3 determines the owner and lifetime; code generation only materializes the
 // recorded cleanup. In particular, borrowing a temporary keeps it alive until
@@ -58,11 +64,19 @@ void CodeGenVisitor::emitGuard(llvm::Value *valid, int category, int line) {
   b.SetInsertPoint(ok);
 }
 
-llvm::Value *CodeGenVisitor::allocateSequence(llvm::Value *length) {
+llvm::Value *CodeGenVisitor::allocateSequence(llvm::Value *length, int line) {
   auto &b = ctx_->irBuilder;
+  // The length is signed at the language level; allocation counts are
+  // unsigned 64-bit words. Bound it before either the header addition or
+  // the allocator's element-size multiplication can overflow.
+  constexpr uint64_t maxLength = std::numeric_limits<uint64_t>::max() / 8 - 1;
+  emitGuard(b.CreateICmpULE(length, b.getInt64(maxLength)), 4, line);
   auto *words = b.CreateAdd(length, b.getInt64(1), "sequence.words");
   auto *storage =
       b.CreateCall(ctx_->callocFun, {words, b.getInt64(8)}, "sequence.storage");
+  emitGuard(
+      b.CreateICmpNE(storage, llvm::ConstantPointerNull::get(b.getPtrTy())), 5,
+      line);
   b.CreateStore(length, storage);
   return storage;
 }
@@ -74,7 +88,8 @@ llvm::Value *CodeGenVisitor::generate(ASTSequenceExpr *node) {
   std::vector<llvm::Value *> elements;
   for (auto *element : node->getElements())
     elements.push_back(dispatch(element));
-  auto *storage = allocateSequence(b.getInt64(elements.size()));
+  auto *storage =
+      allocateSequence(b.getInt64(elements.size()), node->getLine());
   for (std::size_t i = 0; i < elements.size(); ++i) {
     auto *slot =
         b.CreateInBoundsGEP(b.getInt64Ty(), storage, b.getInt64(i + 1));
@@ -126,7 +141,7 @@ llvm::Value *CodeGenVisitor::generate(ASTSliceExpr *node) {
       "slice.valid");
   emitGuard(valid, 1, node->getLine());
   auto *count = b.CreateSub(hi, lo, "slice.length");
-  auto *copy = allocateSequence(count);
+  auto *copy = allocateSequence(count, node->getLine());
   auto *from = b.CreateInBoundsGEP(b.getInt64Ty(), storage,
                                    b.CreateAdd(lo, b.getInt64(1)));
   auto *to = b.CreateInBoundsGEP(b.getInt64Ty(), copy, b.getInt64(1));
@@ -375,4 +390,89 @@ llvm::Value *CodeGenVisitor::functionValue(
   functionEntries_.push_back(target);
   specializations_.push_back({source, target, std::move(bindings)});
   return ctx.irBuilder.getInt64(index);
+}
+
+// Select a function value once, using the ordinary call site's instantiated
+// argument/result types when a named generic target needs specialization.
+llvm::Value *CodeGenVisitor::callbackValue(ASTFunAppExpr *call) {
+  auto *named = dynamic_cast<ASTVariableExpr *>(call->getFunction());
+  if (named && !ctx_->namedValues.count(named->getName()) &&
+      sourceFunctions_.count(named->getName())) {
+    std::vector<std::shared_ptr<TopType>> params;
+    for (auto *actual : call->getActuals())
+      params.push_back(expressionType(actual));
+    return functionValue(sourceFunctions_.at(named->getName()), params,
+                         expressionType(call));
+  }
+  return dispatch(call->getFunction());
+}
+llvm::Value *CodeGenVisitor::invokeCallback(llvm::Value *function,
+                                            llvm::Value *argument) {
+  auto &b = ctx_->irBuilder;
+  auto *slot = b.CreateInBoundsGEP(ctx_->topFunctionTable->getValueType(),
+                                   ctx_->topFunctionTable,
+                                   {b.getInt64(0), function}, "callback.slot");
+  auto *target = b.CreateLoad(b.getPtrTy(), slot, "callback.target");
+  auto *type = llvm::FunctionType::get(b.getInt64Ty(), {b.getInt64Ty()}, false);
+  return b.CreateCall(type, target, {argument}, "callback.result");
+}
+llvm::Value *CodeGenVisitor::constructSequence(llvm::Value *length,
+                                               llvm::Value *callback,
+                                               llvm::Value *source, int line) {
+  auto &b = ctx_->irBuilder;
+  auto *storage = allocateSequence(length, line);
+  // calloc fully initializes the default integer form without callback calls.
+  if (!callback)
+    return b.CreatePtrToInt(storage, b.getInt64Ty(), "generated.sequence");
+  auto *function = b.GetInsertBlock()->getParent();
+  auto *entry = b.GetInsertBlock();
+  auto *header =
+      llvm::BasicBlock::Create(ctx_->llvmContext, "construct.header", function);
+  auto *body = llvm::BasicBlock::Create(ctx_->llvmContext, "construct.element",
+                                        function);
+  auto *done =
+      llvm::BasicBlock::Create(ctx_->llvmContext, "construct.done", function);
+  b.CreateBr(header);
+  b.SetInsertPoint(header);
+  auto *index = b.CreatePHI(b.getInt64Ty(), 2, "construct.index");
+  index->addIncoming(b.getInt64(0), entry);
+  b.CreateCondBr(b.CreateICmpULT(index, length), body, done);
+  b.SetInsertPoint(body);
+  auto *offset = b.CreateAdd(index, b.getInt64(1), "construct.offset");
+  llvm::Value *argument = index;
+  if (source) {
+    auto *slot =
+        b.CreateInBoundsGEP(b.getInt64Ty(), source, offset, "map.source.slot");
+    argument = b.CreateLoad(b.getInt64Ty(), slot, "map.source.element");
+  }
+  auto *value = invokeCallback(callback, argument);
+  auto *slot =
+      b.CreateInBoundsGEP(b.getInt64Ty(), storage, offset, "construct.slot");
+  b.CreateStore(value, slot);
+  auto *next = b.CreateAdd(index, b.getInt64(1), "construct.next");
+  index->addIncoming(next, b.GetInsertBlock());
+  b.CreateBr(header);
+  b.SetInsertPoint(done);
+  // No pointer to the partially initialized result is passed to user code.
+  // A fatal callback never returns here; normal cleanup sees only full values.
+  return b.CreatePtrToInt(storage, b.getInt64Ty(), "constructed.sequence");
+}
+llvm::Value *CodeGenVisitor::generate(ASTGenerateExpr *node) {
+  auto &b = ctx_->irBuilder;
+  auto *length = dispatch(node->getLength());
+  emitGuard(b.CreateICmpSGE(length, b.getInt64(0)), 3, node->getLine());
+  auto *callback = node->getAnalysisCall()
+                       ? callbackValue(node->getAnalysisCall())
+                       : nullptr;
+  return constructSequence(length, callback, nullptr, node->getLine());
+}
+llvm::Value *CodeGenVisitor::generate(ASTMapExpr *node) {
+  auto &b = ctx_->irBuilder;
+  auto *borrow = dispatch(node->getSequence());
+  auto *slot = b.CreateIntToPtr(borrow, b.getPtrTy(), "map.source.reference");
+  auto *value = b.CreateLoad(b.getInt64Ty(), slot, "map.source.value");
+  auto *source = b.CreateIntToPtr(value, b.getPtrTy(), "map.source.storage");
+  auto *length = b.CreateLoad(b.getInt64Ty(), source, "map.length");
+  auto *callback = callbackValue(node->getAnalysisCall());
+  return constructSequence(length, callback, source, node->getLine());
 }

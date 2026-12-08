@@ -1,0 +1,2 @@
+// D5 T39, T46
+main(n){var s,e;s=generate(n);if(#s!=n)error 1;for(e:&s){if(e!=0)error 2;}return 0;}

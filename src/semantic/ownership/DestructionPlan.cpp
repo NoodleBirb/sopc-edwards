@@ -5,8 +5,10 @@
 #include "ASTDestroyStmt.h"
 #include "ASTForStmt.h"
 #include "ASTFunAppExpr.h"
+#include "ASTGenerateExpr.h"
 #include "ASTLambdaExpr.h"
 #include "ASTLengthExpr.h"
+#include "ASTMapExpr.h"
 #include "ASTReturnStmt.h"
 #include "ASTSequenceExpr.h"
 #include "ASTSliceExpr.h"
@@ -138,7 +140,9 @@ DestructionPlan::build(ASTProgram *program, SymbolTable *,
           dynamic_cast<ASTDestroyStmt *>(node))
         return;
       auto *expr = dynamic_cast<ASTExpr *>(node);
-      const bool producesValue = dynamic_cast<ASTAllocExpr *>(node) ||
+      const bool producesValue = dynamic_cast<ASTGenerateExpr *>(node) ||
+                                 dynamic_cast<ASTMapExpr *>(node) ||
+                                 dynamic_cast<ASTAllocExpr *>(node) ||
                                  dynamic_cast<ASTSequenceExpr *>(node) ||
                                  dynamic_cast<ASTSliceExpr *>(node) ||
                                  dynamic_cast<ASTFunAppExpr *>(node) ||
@@ -178,7 +182,8 @@ DestructionPlan::build(ASTProgram *program, SymbolTable *,
               if (dynamic_cast<ASTBorrowExpr *>(*ancestor)) {
                 for (auto lifetime = ancestor + 1; lifetime != ancestors.rend();
                      ++lifetime)
-                  if (dynamic_cast<ASTFunAppExpr *>(*lifetime) ||
+                  if (dynamic_cast<ASTMapExpr *>(*lifetime) ||
+                      dynamic_cast<ASTFunAppExpr *>(*lifetime) ||
                       dynamic_cast<ASTForStmt *>(*lifetime)) {
                     action->point = *lifetime;
                     action->cleanupPoint =

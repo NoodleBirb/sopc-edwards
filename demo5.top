@@ -1,0 +1,25 @@
+// Run with a runtime length, for example: ./demo5 5
+// Values 1..5 are processed in batches [1,2], [3,4], and [5].
+// Squaring and summing every batch gives 55. Length zero gives 0.
+// Each helper call owns its copied slice and mapped result, so both are
+// released on return while main keeps ownership of the generated input.
+sumSquaredBatch(source, start) {
+    var end, batch, squares, element, total;
+    end = start + 2;
+    if (end > #*source) { end = #*source; }
+    batch = (*source)[start:end];
+    squares = map(&batch, (x) => x * x);
+    total = 0;
+    for (element : &squares) { total = total + element; }
+    return total;
+}
+
+main(n) {
+    var values, start, total;
+    values = generate(n, (i) => i + 1);
+    total = 0;
+    for (start : 0 .. #values by 2) {
+        total = total + sumSquaredBatch(&values, start);
+    }
+    return total;
+}

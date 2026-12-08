@@ -39,6 +39,8 @@ public:
    */
   template <typename T> void visitBinaryExpr(T *ctx, const std::string &op);
 
+  Any visitGenerateExpr(TOPParser::GenerateExprContext *ctx) override;
+  Any visitMapExpr(TOPParser::MapExprContext *ctx) override;
   Any visitSequenceExpr(TOPParser::SequenceExprContext *ctx) override;
   Any visitSliceExpr(TOPParser::SliceExprContext *ctx) override;
   Any visitIndexExpr(TOPParser::IndexExprContext *ctx) override;
